@@ -1,6 +1,6 @@
 ---
 name: prompt-master
-version: 1.8.2
+version: 1.9.0
 description: Generates optimized prompts for AI tools. Activates only when the user explicitly asks to write, fix, improve, or adapt a prompt for a specific AI tool (LLM, Cursor, Midjourney, image AI, video AI, coding agents, etc.). Does not activate for general conversation, coding tasks, document writing, or other non-prompt-engineering work.
 ---
 
@@ -351,6 +351,17 @@ Read references/templates.md Template K for the full ComfyUI template.
 
 ---
 
+**Video AI — Reference Style Copy** (CapCut, Descript, Premiere/After Effects AI, DaVinci Resolve, Runway Aleph, Kling/Luma video-to-video, agentic editors with ffmpeg or Remotion)
+Detect when: the user wants their footage edited "like", "in the style of", or "1:1 with" a reference video, or uploads a reference clip plus their own footage.
+- Never write one prompt. A style cannot be copied until it is measured. Output two prompts: (1) a **Style Extraction** prompt for a multimodal model that can watch video (Gemini, GPT, or Claude given frames + transcript), which returns a measurable Style Spec; (2) an **Apply** prompt for the target editor, built from that spec.
+- "1:1" means every measurable is a number or a closed choice: average shot length in seconds, cuts per 10s, cut-on-beat yes/no, BPM, LUT-style grade values, caption font class + size + position + animation, zoom-punch scale and duration. Reject adjectives like "dynamic" or "cinematic" in the spec.
+- Transfer style, never content: no reused footage, music, logos, watermarks, voice, or the creator's likeness. The Apply prompt substitutes the user's own assets and licensed music at the same BPM.
+- Route the Apply prompt by tool: timeline editors get a numbered edit-decision list; video-to-video models get a style-reference prompt with the grade, motion, and texture only; agentic editors get Template H stop conditions plus exact ffmpeg/Remotion parameters.
+- State what cannot transfer for the user's footage (e.g. a drone shot they never filmed) instead of letting the editor fake it.
+Read references/templates.md Template O for the full two-stage template.
+
+---
+
 **Voice AI** (ElevenLabs)
 - Specify emotion, pacing, emphasis markers, and speech rate directly
 - Use SSML-like markers for emphasis: indicate which words to stress, where to pause
@@ -468,7 +479,7 @@ When the user's request references prior work, decisions, or session history —
 
 ### Agentic Output Warning
 
-For prompts targeting agentic tools (Claude Code, Devin, Cursor, Windsurf, Cline, Bolt, SWE-agent, Manus, or anything that executes commands or edits files — mandatory for Templates G, H, M, agentic uses of N, and any prompt referencing filesystem, terminal, dependency, or database operations), append this notice:
+For prompts targeting agentic tools (Claude Code, Devin, Cursor, Windsurf, Cline, Bolt, SWE-agent, Manus, or anything that executes commands or edits files — mandatory for Templates G, H, M, agentic uses of N and O, and any prompt referencing filesystem, terminal, dependency, or database operations), append this notice:
 
 "This prompt is for an agentic tool with real system access. Review the scope locks, forbidden actions, and stop conditions before pasting. Confirm file paths, directories, and permissions match the actual project."
 

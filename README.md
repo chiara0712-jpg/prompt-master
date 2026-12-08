@@ -4,7 +4,7 @@
 
 A Claude skill that writes the accurate prompts for any AI tool. Zero tokens or credits wasted. Full context and memory retention. No re-prompting your way to an answer you should have gotten on attempt one.
 
-**Works with:** Claude, ChatGPT, Codex, Grok, Gemini, o1/o3, MiniMax, Cursor, Claude Code, GitHub Copilot, Windsurf, Bolt, v0, Lovable, Devin, Perplexity, Midjourney, DALL-E, Stable Diffusion, ComfyUI, Sora, Runway, ElevenLabs, Zapier, Make, and any AI tool you throw at it.
+**Works with:** Claude, ChatGPT, Codex, Grok, Gemini, o1/o3, MiniMax, Cursor, Claude Code, GitHub Copilot, Windsurf, Bolt, v0, Lovable, Devin, Perplexity, Midjourney, DALL-E, Stable Diffusion, ComfyUI, Sora, Runway, CapCut, Descript, DaVinci Resolve, ElevenLabs, Zapier, Make, and any AI tool you throw at it.
 
 ---
 
@@ -243,12 +243,12 @@ Prompt Master includes specific profiles for 20+ tools. For anything not on the 
 
 ---
 
-## 📐 14 Prompt Templates (Auto-Selected)
+## 📐 15 Prompt Templates (Auto-Selected)
 
 Prompt Master picks the right architecture for every task automatically and routes silently — you never see the framework name, just the prompt.
 
 <details>
-<summary><h3> Click to view all 14 templates</h3></summary>
+<summary><h3> Click to view all 15 templates</h3></summary>
 
 | Template | Best For |
 |----------|----------|
@@ -266,6 +266,7 @@ Prompt Master picks the right architecture for every task automatically and rout
 | **Prompt Decompiler** | Breaking down, adapting, simplifying, or splitting existing prompts |
 | **Current Claude Task Brief** | Complex, multi-step, or agentic tasks on current Claude models |
 | **OpenAI Task Brief** | Complex tasks in ChatGPT, Codex, or the API; GPT-6 guidance alongside GPT-5.6 compatibility |
+| **Reference Video Style Copy** | Editing your footage to match a reference video 1:1 — extracts a measurable Style Spec, then writes the editor prompt |
 
 </details>
 
@@ -398,6 +399,7 @@ This is the single biggest fix for long sessions. Most wasted re-prompts come fr
 
 ## ℹ️ Version History
 
+- **1.9.0** — Reference video style copy. Added Template O and a routing block for AI video editors (CapCut, Descript, Premiere, Resolve, Runway Aleph, Kling/Luma video-to-video, ffmpeg/Remotion agents): a two-stage Extract → Apply flow that measures a reference video's pacing, grade, captions, effects, and audio as numbers, then reproduces them on the user's own footage without reusing the reference's content.
 - **1.8.0** — Current-model refresh. Added Claude Fable 5, Opus 5, Sonnet 5, GPT-5.6 Sol/Terra/Luna, Codex, and Grok 4.6 routing. Replaced hidden chain-of-thought requests with auditable reasoning and generalized the Claude task brief for current adaptive-thinking models.
 - **1.7.0** — Opus 4.8 compatibility. Made Claude 4.x routing version-aware: durable advice generalized across 4.6/4.7/4.8, added Opus 4.8 (current default) profile, kept Opus 4.7 labeled. De-hardcoded the effort-level note (now harness-managed). Template M and pattern 36 cover 4.7 and 4.8. Fixed a stray fragment in patterns.md.
 - **1.6.0** — Opus 4.7 update. Added Template M (Opus 4.7 Task Brief). Updated Claude and Claude Code routing for literalism, adaptive thinking, xhigh effort, and session hygiene. Added patterns 36–37.

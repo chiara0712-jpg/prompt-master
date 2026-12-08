@@ -20,6 +20,7 @@ Full template library for Prompt Master. Read the relevant template when the use
 | [L — Prompt Decompiler](#template-l--prompt-decompiler) | Breaking down, adapting, or splitting existing prompts |
 | [M — Current Claude Task Brief](#template-m--current-claude-task-brief) | Complex, multi-step, or agentic task on current Claude models |
 | [N — OpenAI Task Brief](#template-n--openai-task-brief) | Complex tasks on GPT-6, GPT-6.1 Sol, or explicitly selected GPT-5.6 models |
+| [O — Reference Video Style Copy](#template-o--reference-video-style-copy) | Editing footage to match a reference video's style 1:1 |
 
 ---
 
@@ -481,3 +482,121 @@ Output:
 - Keep API and harness settings in setup notes outside the prompt. Verify supported controls for the exact model, endpoint, and surface.
 
 The task brief and adaptation heuristics are Prompt Master recommendations, not an official OpenAI template or benchmark result.
+
+---
+
+## Template O — Reference Video Style Copy
+
+*Use when the user wants their own footage edited to match the style of a reference video. Two prompts, always in this order: Extract measures the style, Apply reproduces it. Never skip Extract — an editor told "make it look like this" guesses.*
+
+**Before writing, collect (ask only for what is missing):**
+- Reference video: file or link, and which time range defines the style if it changes partway
+- User's footage: what it contains, how long, aspect ratio, frame rate
+- Target editor: the tool that will run the Apply prompt
+- Output: platform, duration, aspect ratio
+- What to keep from the user's own material: voiceover, script order, brand colors
+
+**Tell the user:**
+"Run Prompt 1 in a model that can watch video (Gemini, GPT, or Claude with frames). Paste its Style Spec into Prompt 2 where marked, then run Prompt 2 in [target editor]."
+
+### Prompt 1 — Style Extraction
+
+```text
+You are a video editor reverse-engineering an edit. Watch the attached
+reference video [time range, or "in full"] and return a Style Spec that
+another editor could follow to reproduce the style exactly on different
+footage.
+
+Rules:
+- Every field MUST be a number, a timestamp, or a choice from a closed list.
+  NEVER use adjectives such as "dynamic", "punchy", or "cinematic".
+- Cite at least one timestamp as evidence for each section.
+- If a value cannot be measured from the video, write "unmeasurable" and say why.
+  NEVER estimate silently.
+- Describe style only. Do not describe the story, people, or brands shown.
+
+Return exactly these sections:
+
+1. FORMAT: aspect ratio, frame rate, resolution, total duration
+2. PACING: average shot length (s), shortest and longest shot (s),
+   cuts per 10 s in the first 3 s / middle / last 3 s,
+   share of cuts on a music beat (%), use of jump cuts (yes/no, where)
+3. HOOK: what happens in 0–3 s, shot by shot, with timestamps
+4. SHOTS AND CAMERA: shot-size mix (% wide / medium / close / extreme close),
+   camera motion types and frequency (static, handheld, push-in, whip pan,
+   digital zoom), stabilisation (locked / light shake / heavy shake)
+5. TRANSITIONS: each type used, count, duration in frames
+   (hard cut, J/L cut, whip, zoom, flash, glitch, match cut)
+6. EFFECTS: zoom punches (scale %, frames in/out, frequency),
+   speed ramps (from–to %, where), shake, freeze frames, overlays, masks
+7. COLOR GRADE: contrast (low/med/high), saturation (−100 to +100),
+   white balance (K or warm/neutral/cool), shadow tint, highlight tint,
+   black level (crushed/lifted/neutral), skin-tone handling,
+   film grain (none/light/heavy), vignette (none/light/heavy),
+   nearest common LUT look
+8. TEXT AND CAPTIONS: font class (geometric sans / condensed / serif /
+   handwritten / mono), weight, case, size as % of frame height,
+   position, words on screen at once, highlight colour and rule,
+   stroke/shadow/box, entrance animation and duration in frames
+9. AUDIO: music genre, BPM, energy curve, beat drops (timestamps),
+   SFX types and when they fire (whoosh on transition, pop on caption…),
+   voice processing, music ducking under voice (dB, or light/heavy)
+10. STRUCTURE: segment list with timestamps (hook, setup, body beats,
+    payoff, CTA) and the length of each
+11. SIGNATURE MOVES: the 3–5 choices that most make this style
+    recognisable, ranked, each with a timestamp
+
+End with a one-paragraph "Edit recipe" summarising the spec in
+imperative instructions.
+```
+
+### Prompt 2 — Apply (adapt the shell to the target editor)
+
+```text
+Edit my footage to reproduce the style in the Style Spec below as exactly
+as my footage allows.
+
+STYLE SPEC:
+[paste Prompt 1 output here]
+
+MY FOOTAGE: [contents, length, aspect ratio, frame rate]
+KEEP FROM MY MATERIAL: [voiceover / script order / brand colours / none]
+OUTPUT: [platform], [duration], [aspect ratio], [frame rate]
+
+Hard rules:
+- Match every numeric value in the spec within ±10%: shot length,
+  cut rate, zoom scale, caption size, grade values, BPM.
+- Reproduce the HOOK and SIGNATURE MOVES first; they matter most.
+- Use only my footage, my audio, and licensed music at the spec's BPM.
+  NEVER reuse the reference's footage, music, logos, watermarks, voice,
+  or any person's likeness.
+- If my footage cannot support a shot the spec calls for, leave a gap
+  marker with a note; NEVER generate or fake the shot.
+
+Deliver:
+1. [Tool-specific deliverable — see routing below]
+2. A match report: each spec section → matched / approximated (how) /
+   not possible (why)
+```
+
+**Routing the deliverable line:**
+- **Timeline editors** (CapCut, Descript, Premiere, DaVinci Resolve, Final Cut): "A numbered edit-decision list: timecode in/out from my source, transition, effect, caption text and style, grade preset, audio event." Add the tool's own feature names (e.g. CapCut auto-captions + beat sync, Resolve node order for the grade).
+- **Video-to-video / style-reference models** (Runway Aleph, Kling, Luma Modify): drop pacing, captions, and structure — these models restyle a single clip. Send only COLOR GRADE, camera texture, grain, and motion as a short visual prompt, and attach a reference frame. Process clip by clip, then cut in a timeline editor using the EDL.
+- **Agentic editors** (Claude Code, Codex, Cursor with ffmpeg or Remotion): use Template H stop conditions. Convert the spec into exact parameters (ffmpeg `eq`/`curves`/`lut3d` values, crop and scale for zoom punches, `drawtext` or Remotion components for captions, beat timestamps from audio analysis). Stop before overwriting source files and before downloading any music.
+
+**Example (abbreviated Apply prompt for CapCut):**
+```text
+STYLE SPEC: [pasted]  — key values: avg shot 0.9 s, 72% cuts on beat,
+2 zoom punches per 10 s at 115% over 4 frames, captions condensed sans
+bold uppercase, 7% frame height, centre-lower third, 1–3 words, yellow
+highlight on keyword, pop-in 3 frames, warm grade +15 sat, crushed blacks,
+light grain, 128 BPM phonk.
+
+MY FOOTAGE: 6 min talking-head + 40 B-roll clips, 4K 16:9, 30 fps
+KEEP: my voiceover and script order
+OUTPUT: TikTok, 35 s, 9:16, 30 fps
+
+Deliver a numbered EDL with CapCut feature names (Auto captions,
+Beat sync, Keyframe zoom, Adjust panel values), then a match report.
+```
+
