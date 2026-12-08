@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voiceover Studio</title>
+<meta name="claude:search" content="A text-to-speech studio for making video voiceovers. Write a script, split it into scenes, pick from many voices (free browser voices, ElevenLabs or OpenAI), and generate downloadable MP3 takes plus SRT captions. Looks like a dark green recording booth with a waveform header and an on-air red button.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a working studio tool, confident and quiet, like good audio software.
+   IDEA: a recording booth: script on the stand, voice rack beside it, takes on tape below.
+   PICTURE: the live waveform header that pulses while a take is speaking; the tool itself below.
+   COLOUR and TYPE: booth green #0d3b36 ground, foam white, on-air red #ff4d3d accent; Sora + Inter.
+   LAYOUT: green band (title + waveform), then script | voices columns, then the takes reel. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f4f6f5,#0b1514);--panel:light-dark(#ffffff,#13211f);--ink:light-dark(#10201e,#e7efed);
+  --mute:light-dark(#5a6c69,#93a8a4);--line:light-dark(#dbe3e1,#24403b);--booth:#0d3b36;--booth2:#145049;
+  --air:#ff4d3d;--soft:light-dark(#e8f1ef,#18302c);--ok:#2fb89a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Sora,Inter,sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{background:var(--booth);color:#f2fbf8;padding-bottom:0}
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:end}
+h1{font-size:clamp(32px,5vw,50px)}
+.lede{color:#bfe0d9;max-width:62ch;margin:10px 0 0}
+.status{display:flex;align-items:center;gap:8px;font-size:14px;color:#bfe0d9;white-space:nowrap}
+.dot{width:12px;height:12px;border-radius:50%;background:#3d6b64}
+.dot.on{background:var(--air);box-shadow:0 0 0 6px rgba(255,77,61,.25)}
+.wave{height:120px;margin-top:20px;position:relative}
+.wave svg{position:absolute;inset:0;width:100%;height:100%}
+main.band{padding-top:28px}
+.grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
+.card h2{font-size:22px;margin-bottom:4px}
+.hint{color:var(--mute);font-size:14px;margin:0 0 14px}
+textarea,input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+textarea{min-height:300px;resize:vertical;line-height:1.6}
+:focus-visible{outline:3px solid var(--air);outline-offset:2px}
+button{font:inherit;font-weight:600;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--mute)}
+button:disabled{opacity:.5;cursor:not-allowed}
+.go{background:var(--air);border-color:var(--air);color:#fff}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.meta{display:flex;flex-wrap:wrap;gap:14px;color:var(--mute);font-size:14px;margin:10px 0 14px}
+label.chk{display:flex;gap:8px;align-items:center;font-size:15px;min-height:44px}
+label.chk input{width:20px;height:20px}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:var(--soft);padding:5px;border-radius:12px;margin-bottom:14px}
+.tabs button{border:0;background:transparent;font-size:15px}
+.tabs button[aria-selected=true]{background:var(--panel);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.key{display:grid;gap:8px;margin-bottom:12px}
+.key small{color:var(--mute);font-size:13px}
+.filters{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:8px;margin-bottom:10px}
+.voices{max-height:330px;overflow:auto;border:1px solid var(--line);border-radius:12px}
+.v{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 10px 8px 14px;border-bottom:1px solid var(--line);cursor:pointer}
+.v:last-child{border-bottom:0}
+.v[aria-selected=true]{background:var(--soft);box-shadow:inset 4px 0 0 var(--air)}
+.v b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.v span{font-size:13px;color:var(--mute)}
+.v button{min-height:36px;padding:0 12px;font-size:14px}
+.empty{padding:22px;color:var(--mute);text-align:center}
+.sliders{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px;margin:16px 0}
+.sliders label{font-size:14px;color:var(--mute);display:grid;gap:4px}
+.sliders output{color:var(--ink);font-weight:600;float:right}
+input[type=range]{padding:0;border:0;background:none;accent-color:var(--air);height:28px}
+.reel{margin-top:24px}
+.reelhead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:end;margin-bottom:12px}
+.take{display:grid;grid-template-columns:44px minmax(0,1fr) minmax(0,300px) auto;gap:14px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.take .n{font-family:Sora;font-weight:700;font-size:20px;color:var(--air)}
+.take p{margin:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.take small{color:var(--mute);font-size:13px}
+.take audio{width:100%}
+a.dl{font-weight:600;color:var(--ink);white-space:nowrap;min-height:44px;display:inline-flex;align-items:center;padding:0 12px;border:1px solid var(--line);border-radius:10px;text-decoration:none}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:10px;font-size:15px;max-width:90vw;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.show{opacity:1}
+footer{color:var(--mute);font-size:14px;padding-bottom:40px}
+footer a{color:inherit}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.top{grid-template-columns:minmax(0,1fr)}.take{grid-template-columns:32px minmax(0,1fr)}.take audio,.take .acts{grid-column:1/-1}.sliders,.filters{grid-template-columns:minmax(0,1fr)}.wave{height:80px}}
+@media(prefers-reduced-motion:reduce){.wave rect{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1>Voiceover Studio</h1>
+        <p class="lede">Write your video script, pick a voice, and record each scene as its own MP3 take with matching captions.</p>
+      </div>
+      <div class="status" role="status"><span class="dot" id="dot"></span><span id="stat">Ready</span></div>
+    </div>
+    <div class="wave" aria-hidden="true"><svg id="wave"></svg></div>
+  </div>
+</header>
+
+<main class="band">
+  <div class="wrap">
+    <div class="grid">
+      <section class="card" aria-labelledby="h-script">
+        <h2 id="h-script">Script</h2>
+        <p class="hint">Leave a blank line between scenes. Each scene becomes its own take, ready to drop onto your video timeline.</p>
+        <textarea id="script" aria-label="Script text"></textarea>
+        <div class="meta"><span id="m-words">0 words</span><span id="m-scenes">0 scenes</span><span id="m-time">~0s spoken</span></div>
+        <div class="row">
+          <label class="chk"><input type="checkbox" id="split" checked> Split into scenes</label>
+        </div>
+        <div class="row">
+          <button class="go" id="gen">Record takes</button>
+          <button id="stop" disabled>Stop</button>
+          <button id="clear">Clear script</button>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="h-voice">
+        <h2 id="h-voice">Voice</h2>
+        <p class="hint" id="engine-hint"></p>
+        <div class="tabs" role="tablist">
+          <button role="tab" data-e="browser">Free voices</button>
+          <button role="tab" data-e="eleven">ElevenLabs</button>
+          <button role="tab" data-e="openai">OpenAI</button>
+        </div>
+        <div class="key" id="keybox" hidden>
+          <label for="apikey" id="keylabel">API key</label>
+          <div class="row" style="flex-wrap:nowrap"><input id="apikey" type="password" autocomplete="off" spellcheck="false"><button id="savekey">Connect</button></div>
+          <small>Your key stays in this browser only and is sent straight to the provider, never to this site.</small>
+        </div>
+        <div class="filters">
+          <input id="q" type="search" placeholder="Search voices" aria-label="Search voices">
+          <select id="lang" aria-label="Filter by language or category"></select>
+        </div>
+        <div class="voices" id="voices" role="listbox" aria-label="Voices"></div>
+        <div class="sliders" id="sliders"></div>
+        <label id="instrbox" hidden style="display:grid;gap:6px;font-size:14px;color:var(--mute)">Delivery notes (tone, pace, accent)
+          <input id="instr" placeholder="Warm and upbeat, like a friendly YouTube narrator">
+        </label>
+      </section>
+    </div>
+
+    <section class="card reel" aria-labelledby="h-takes">
+      <div class="reelhead">
+        <div><h2 id="h-takes">Takes</h2><p class="hint" style="margin:0" id="takes-hint">Recorded scenes appear here with players and downloads.</p></div>
+        <div class="row">
+          <button id="dlall" disabled>Download all</button>
+          <button id="dlmerge" disabled>One combined MP3</button>
+          <button id="dlsrt" disabled>Captions (.srt)</button>
+        </div>
+      </div>
+      <div id="takes"></div>
+    </section>
+
+    <footer><p>Free voices use the voices built into your device and browser (they differ on Windows, Mac, Android and iPhone); they play live but can't be saved as files. For downloadable MP3s use ElevenLabs or OpenAI with your own API key.</p></footer>
+  </div>
+</main>
+<div class="toast" id="toast" role="alert"></div>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('vos.' + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('vos.' + k, JSON.stringify(v)); } catch {} }
+};
+const SAMPLE = `Every morning, three million people walk past this bridge without looking up.
+
+But one hundred years ago, building it took eleven years, four thousand workers, and one stubborn engineer.
+
+This is the story of how it almost never happened.`;
+
+const OPENAI_VOICES = [
+  ['alloy','Neutral, balanced'],['ash','Clear, confident'],['ballad','Soft, expressive'],['coral','Warm, friendly'],
+  ['echo','Calm, measured'],['fable','Storyteller, British'],['nova','Bright, energetic'],['onyx','Deep, authoritative'],
+  ['sage','Gentle, wise'],['shimmer','Light, airy'],['verse','Dynamic, versatile']];
+
+const ENGINES = {
+  browser: { hint: 'Built into your device: free and instant, preview only.', key: false,
+    sliders: [['rate','Speed',0.5,2,0.05,1],['pitch','Pitch',0,2,0.05,1],['volume','Volume',0,1,0.05,1]] },
+  eleven: { hint: 'Studio-quality voices, thousands to choose from. Saves MP3s.', key: true, keyLabel: 'ElevenLabs API key (elevenlabs.io → Profile → API keys)',
+    sliders: [['stability','Stability',0,1,0.05,0.5],['similarity','Clarity',0,1,0.05,0.75],['style','Style',0,1,0.05,0],['speed','Speed',0.7,1.2,0.05,1]],
+    models: [['eleven_multilingual_v2','Multilingual v2 (best quality)'],['eleven_v3','Eleven v3 (most expressive)'],['eleven_turbo_v2_5','Turbo v2.5 (fast)'],['eleven_flash_v2_5','Flash v2.5 (fastest, cheapest)']] },
+  openai: { hint: 'Natural voices that follow delivery notes. Saves MP3s.', key: true, keyLabel: 'OpenAI API key (platform.openai.com → API keys)',
+    sliders: [['speed','Speed',0.5,2,0.05,1]] }
+};
+
+const st = {
+  engine: store.get('engine', 'browser'),
+  keys: store.get('keys', {}),
+  voiceId: store.get('voice', {}),
+  opts: store.get('opts', {}),
+  model: store.get('model', 'eleven_multilingual_v2'),
+  voices: { browser: [], eleven: [], openai: OPENAI_VOICES.map(([id, d]) => ({ id, name: id[0].toUpperCase() + id.slice(1), sub: d, group: 'OpenAI' })) },
+  takes: [], busy: false, cancel: false, previewAudio: null
+};
+
+/* ---------- waveform ---------- */
+const svg = $('#wave'); let bars = [];
+const drawWave = () => {
+  const W = svg.clientWidth, H = svg.clientHeight, n = Math.max(24, Math.floor(W / 9));
+  let out = '';
+  for (let i = 0; i < n; i++) {
+    const x = i * (W / n), w = Math.max(2, W / n - 4);
+    const h = (0.18 + 0.6 * Math.abs(Math.sin(i * 0.37) * Math.cos(i * 0.11))) * H;
+    out += `<rect x="${x.toFixed(1)}" y="${((H - h) / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="${(w / 2).toFixed(1)}" fill="${i % 9 === 4 ? '#ff4d3d' : '#3f8b7f'}" style="transition:height .18s, y .18s"/>`;
+  }
+  svg.innerHTML = out; bars = [...svg.querySelectorAll('rect')];
+};
+const ro = new ResizeObserver(drawWave); ro.observe(svg);
+let pulseT = null;
+const pulse = on => {
+  $('#dot').classList.toggle('on', on);
+  clearInterval(pulseT);
+  if (!on || matchMedia('(prefers-reduced-motion: reduce)').matches) { drawWave(); return; }
+  pulseT = setInterval(() => {
+    const H = svg.clientHeight;
+    bars.forEach(b => { const h = (0.1 + Math.random() * 0.85) * H; b.setAttribute('height', h.toFixed(1)); b.setAttribute('y', ((H - h) / 2).toFixed(1)); });
+  }, 140);
+};
+const status = (t, on) => { $('#stat').textContent = t; if (on !== undefined) pulse(on); };
+let toastT;
+const toast = t => { const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 4200); };
+
+/* ---------- script ---------- */
+const ta = $('#script');
+ta.value = store.get('script', SAMPLE);
+const scenes = () => {
+  const t = ta.value.trim(); if (!t) return [];
+  return $('#split').checked ? t.split(/\n\s*\n/).map(s => s.trim()).filter(Boolean) : [t];
+};
+const updMeta = () => {
+  const w = (ta.value.match(/\S+/g) || []).length, s = scenes().length;
+  $('#m-words').textContent = `${w} word${w === 1 ? '' : 's'}`;
+  $('#m-scenes').textContent = `${s} scene${s === 1 ? '' : 's'}`;
+  const secs = Math.round(w / 2.5);
+  $('#m-time').textContent = `~${secs >= 60 ? Math.floor(secs / 60) + 'm ' : ''}${secs % 60}s spoken`;
+  store.set('script', ta.value);
+};
+ta.addEventListener('input', updMeta); $('#split').addEventListener('change', updMeta);
+$('#clear').addEventListener('click', () => { ta.value = ''; updMeta(); ta.focus(); });
+
+/* ---------- voices ---------- */
+const langName = code => { try { return new Intl.DisplayNames([navigator.language || 'en'], { type: 'language' }).of(code) || code; } catch { return code; } };
+const loadBrowserVoices = () => {
+  const vs = (window.speechSynthesis?.getVoices() || []);
+  st.voices.browser = vs.map(v => ({ id: v.voiceURI + '|' + v.name, name: v.name, sub: `${langName(v.lang)} · ${v.lang}${v.localService ? '' : ' · online'}`, group: langName(v.lang.split('-')[0]), lang: v.lang, raw: v }));
+  if (st.engine === 'browser') renderVoices();
+};
+
+const loadEleven = async () => {
+  const key = st.keys.eleven; if (!key) return;
+  status('Loading ElevenLabs voices…');
+  try {
+    const r = await fetch('https://api.elevenlabs.io/v1/voices', { headers: { 'xi-api-key': key } });
+    if (!r.ok) throw new Error(r.status === 401 ? 'That API key was rejected.' : 'ElevenLabs answered ' + r.status);
+    const j = await r.json();
+    st.voices.eleven = (j.voices || []).map(v => {
+      const L = v.labels || {};
+      return { id: v.voice_id, name: v.name, sub: [L.gender, L.age, L.accent, L.descriptive || L.description, L.use_case || L.use_case].filter(Boolean).join(' · ') || v.category, group: L.use_case ? String(L.use_case).replace(/_/g, ' ') : (v.category || 'voice'), preview: v.preview_url };
+    });
+    status(`${st.voices.eleven.length} ElevenLabs voices`);
+  } catch (e) { status('Ready'); toast(e.message || 'Could not reach ElevenLabs.'); }
+  renderVoices();
+};
+
+const renderVoices = () => {
+  const list = st.voices[st.engine], q = $('#q').value.trim().toLowerCase(), sel = $('#lang');
+  const groups = [...new Set(list.map(v => v.group))].sort();
+  const prev = sel.value;
+  sel.innerHTML = `<option value="">All (${list.length})</option>` + groups.map(g => `<option value="${esc(g)}">${esc(g)}</option>`).join('');
+  sel.value = groups.includes(prev) ? prev : (st.engine === 'browser' && !prev ? (groups.find(g => g === langName((navigator.language || 'en').split('-')[0])) || '') : '');
+  const g = sel.value;
+  const shown = list.filter(v => (!g || v.group === g) && (!q || (v.name + ' ' + v.sub).toLowerCase().includes(q)));
+  const box = $('#voices');
+  if (!list.length) {
+    box.innerHTML = `<div class="empty">${st.engine === 'browser' ? (('speechSynthesis' in window) ? 'Loading voices from your device…' : 'This browser has no built-in voices. Try Chrome, Edge or Safari.') : 'Connect your API key above to load voices.'}</div>`;
+    return;
+  }
+  if (!st.voiceId[st.engine] || !list.some(v => v.id === st.voiceId[st.engine])) st.voiceId[st.engine] = (shown[0] || list[0]).id;
+  box.innerHTML = shown.length ? shown.map(v => `<div class="v" role="option" tabindex="0" data-id="${esc(v.id)}" aria-selected="${v.id === st.voiceId[st.engine]}"><div><b>${esc(v.name)}</b><span>${esc(v.sub)}</span></div><button data-prev="${esc(v.id)}" aria-label="Preview ${esc(v.name)}">Preview</button></div>`).join('') : '<div class="empty">No voices match that search.</div>';
+};
+const pick = id => { st.voiceId[st.engine] = id; store.set('voice', st.voiceId); document.querySelectorAll('.v').forEach(el => el.setAttribute('aria-selected', el.dataset.id === id)); };
+$('#voices').addEventListener('click', e => {
+  const p = e.target.closest('[data-prev]'); if (p) { e.stopPropagation(); preview(p.dataset.prev); return; }
+  const v = e.target.closest('.v'); if (v) pick(v.dataset.id);
+});
+$('#voices').addEventListener('keydown', e => { const v = e.target.closest('.v'); if (v && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pick(v.dataset.id); } });
+$('#q').addEventListener('input', renderVoices); $('#lang').addEventListener('change', renderVoices);
+
+/* ---------- engine UI ---------- */
+const opt = (k) => (st.opts[st.engine] || {})[k] ?? ENGINES[st.engine].sliders.find(s => s[0] === k)?.[5];
+const renderEngine = () => {
+  const E = ENGINES[st.engine];
+  document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.e === st.engine));
+  $('#engine-hint').textContent = E.hint;
+  $('#keybox').hidden = !E.key;
+  if (E.key) { $('#keylabel').textContent = E.keyLabel; $('#apikey').value = st.keys[st.engine] || ''; }
+  $('#instrbox').hidden = st.engine !== 'openai';
+  $('#instr').value = store.get('instr', '');
+  let html = E.sliders.map(([k, l, mn, mx, sp]) => `<label>${l} <span><output id="o-${k}">${opt(k)}</output></span><input type="range" data-k="${k}" min="${mn}" max="${mx}" step="${sp}" value="${opt(k)}"></label>`).join('');
+  if (E.models) html += `<label style="grid-column:1/-1">Model<select id="model">${E.models.map(([v, n]) => `<option value="${v}"${v === st.model ? ' selected' : ''}>${n}</option>`).join('')}</select></label>`;
+  $('#sliders').innerHTML = html;
+  $('#q').value = '';
+  renderVoices();
+  if (st.engine === 'eleven' && st.keys.eleven && !st.voices.eleven.length) loadEleven();
+};
+document.querySelector('.tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || st.busy) return; st.engine = b.dataset.e; store.set('engine', st.engine); renderEngine(); });
+$('#sliders').addEventListener('input', e => {
+  if (e.target.dataset.k) { (st.opts[st.engine] ||= {})[e.target.dataset.k] = +e.target.value; $('#o-' + e.target.dataset.k).textContent = e.target.value; store.set('opts', st.opts); }
+  if (e.target.id === 'model') { st.model = e.target.value; store.set('model', st.model); }
+});
+$('#sliders').addEventListener('change', e => { if (e.target.id === 'model') { st.model = e.target.value; store.set('model', st.model); } });
+$('#instr').addEventListener('input', e => store.set('instr', e.target.value));
+$('#savekey').addEventListener('click', () => {
+  st.keys[st.engine] = $('#apikey').value.trim(); store.set('keys', st.keys);
+  if (st.engine === 'eleven') { st.voices.eleven = []; loadEleven(); } else toast(st.keys[st.engine] ? 'Key saved in this browser.' : 'Key removed.');
+});
+
+/* ---------- synthesis ---------- */
+const curVoice = () => st.voices[st.engine].find(v => v.id === st.voiceId[st.engine]);
+const speakBrowser = (text, v) => new Promise((res, rej) => {
+  const u = new SpeechSynthesisUtterance(text);
+  if (v) { u.voice = v.raw; u.lang = v.lang; }
+  u.rate = opt('rate'); u.pitch = opt('pitch'); u.volume = opt('volume');
+  u.onend = res; u.onerror = e => (e.error === 'interrupted' || e.error === 'canceled') ? res() : rej(new Error('Speech failed: ' + e.error));
+  speechSynthesis.speak(u);
+});
+const synthApi = async (text, v) => {
+  if (!st.keys[st.engine]) throw new Error('Add your API key first.');
+  let r;
+  if (st.engine === 'eleven') {
+    r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(v.id)}?output_format=mp3_44100_128`, {
+      method: 'POST', headers: { 'xi-api-key': st.keys.eleven, 'Content-Type': 'application/json', Accept: 'audio/mpeg' },
+      body: JSON.stringify({ text, model_id: st.model, voice_settings: { stability: opt('stability'), similarity_boost: opt('similarity'), style: opt('style'), speed: opt('speed'), use_speaker_boost: true } })
+    });
+  } else {
+    const body = { model: 'gpt-4o-mini-tts', voice: v.id, input: text, response_format: 'mp3', speed: opt('speed') };
+    const ins = $('#instr').value.trim(); if (ins) body.instructions = ins;
+    r = await fetch('https://api.openai.com/v1/audio/speech', { method: 'POST', headers: { Authorization: 'Bearer ' + st.keys.openai, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  }
+  if (!r.ok) {
+    let msg = `${st.engine === 'eleven' ? 'ElevenLabs' : 'OpenAI'} answered ${r.status}`;
+    try { const j = await r.json(); msg += ': ' + (j.detail?.message || j.detail?.status || j.error?.message || JSON.stringify(j.detail || j.error)); } catch {}
+    throw new Error(msg);
+  }
+  return r.blob();
+};
+const duration = url => new Promise(res => { const a = new Audio(); a.preload = 'metadata'; a.onloadedmetadata = () => res(isFinite(a.duration) ? a.duration : 0); a.onerror = () => res(0); a.src = url; });
+
+const preview = async id => {
+  const v = st.voices[st.engine].find(x => x.id === id); if (!v || st.busy) return;
+  st.previewAudio?.pause(); window.speechSynthesis?.cancel();
+  const line = `Hi, I'm ${v.name.split(/[\s(-]/)[0]}. This is how your voiceover will sound.`;
+  try {
+    if (st.engine === 'browser') { status('Previewing ' + v.name, true); await speakBrowser(line, v); }
+    else if (v.preview) { st.previewAudio = new Audio(v.preview); status('Previewing ' + v.name, true); st.previewAudio.onended = () => status('Ready', false); await st.previewAudio.play(); return; }
+    else { status('Previewing ' + v.name, true); const b = await synthApi(line, v); st.previewAudio = new Audio(URL.createObjectURL(b)); st.previewAudio.onended = () => status('Ready', false); await st.previewAudio.play(); return; }
+  } catch (e) { toast(e.message); }
+  status('Ready', false);
+};
+
+const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 24) || 'voice';
+$('#gen').addEventListener('click', async () => {
+  const parts = scenes(), v = curVoice();
+  if (!parts.length) { toast('Write a script first.'); ta.focus(); return; }
+  if (!v) { toast('Pick a voice first.'); return; }
+  st.busy = true; st.cancel = false; $('#gen').disabled = true; $('#stop').disabled = false;
+  try {
+    if (st.engine === 'browser') {
+      for (let i = 0; i < parts.length && !st.cancel; i++) { status(`Speaking scene ${i + 1} of ${parts.length}`, true); await speakBrowser(parts[i], v); }
+      if (!st.cancel) toast('Free voices play live only. Switch to ElevenLabs or OpenAI to save MP3 files.');
+    } else {
+      const batch = Date.now();
+      for (let i = 0; i < parts.length && !st.cancel; i++) {
+        status(`Recording scene ${i + 1} of ${parts.length}`, true);
+        const blob = await synthApi(parts[i], v), url = URL.createObjectURL(blob);
+        st.takes.push({ batch, n: i + 1, text: parts[i], voice: v.name, engine: st.engine, blob, url, dur: await duration(url), file: `scene-${String(i + 1).padStart(2, '0')}-${slug(v.name)}.mp3` });
+        renderTakes();
+      }
+      if (!st.cancel) toast(`${parts.length} take${parts.length > 1 ? 's' : ''} recorded.`);
+    }
+  } catch (e) { toast(e.message || 'Something went wrong.'); }
+  st.busy = false; $('#gen').disabled = false; $('#stop').disabled = true; status('Ready', false);
+});
+$('#stop').addEventListener('click', () => { st.cancel = true; window.speechSynthesis?.cancel(); st.previewAudio?.pause(); });
+
+/* ---------- takes ---------- */
+const fmt = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+const lastBatch = () => { const b = st.takes.at(-1)?.batch; return st.takes.filter(t => t.batch === b); };
+const renderTakes = () => {
+  const has = st.takes.length > 0;
+  ['#dlall', '#dlmerge', '#dlsrt'].forEach(s => $(s).disabled = !has);
+  $('#takes-hint').textContent = has ? 'Download buttons above use your latest recording run.' : 'Recorded scenes appear here with players and downloads.';
+  $('#takes').innerHTML = has ? st.takes.slice().reverse().map(t => `<div class="take"><div class="n">${t.n}</div><div><p>${esc(t.text)}</p><small>${esc(t.voice)} · ${t.engine === 'eleven' ? 'ElevenLabs' : 'OpenAI'} · ${fmt(t.dur)}</small></div><audio controls preload="none" src="${t.url}"></audio><div class="acts"><a class="dl" href="${t.url}" download="${esc(t.file)}">Download</a></div></div>`).join('') : '';
+};
+const save = (blob, name) => { const a = document.createElement('a'); a.href = typeof blob === 'string' ? blob : URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); };
+$('#dlall').addEventListener('click', async () => { for (const t of lastBatch()) { save(t.url, t.file); await new Promise(r => setTimeout(r, 400)); } });
+$('#dlmerge').addEventListener('click', () => { const b = lastBatch(); save(new Blob(b.map(t => t.blob), { type: 'audio/mpeg' }), `voiceover-${slug(b[0].voice)}.mp3`); });
+$('#dlsrt').addEventListener('click', () => {
+  const ts = s => { const ms = Math.round(s * 1000), h = Math.floor(ms / 3600000), m = Math.floor(ms / 60000) % 60, sec = Math.floor(ms / 1000) % 60; return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')},${String(ms % 1000).padStart(3, '0')}`; };
+  let t0 = 0, out = '', i = 1;
+  for (const t of lastBatch()) {
+    // split each scene into sentence-sized captions, timed by share of characters
+    const lines = t.text.replace(/\s+/g, ' ').match(/[^.!?]+[.!?]*\s*/g) || [t.text], total = lines.join('').length;
+    let s = t0;
+    for (const l of lines) { const d = t.dur * (l.length / total); out += `${i++}\n${ts(s)} --> ${ts(s + d)}\n${l.trim()}\n\n`; s += d; }
+    t0 += t.dur;
+  }
+  save(new Blob([out], { type: 'text/plain' }), 'voiceover-captions.srt');
+});
+
+updMeta(); renderEngine(); renderTakes();
+if ('speechSynthesis' in window) { loadBrowserVoices(); speechSynthesis.addEventListener?.('voiceschanged', loadBrowserVoices); }
+
+}
+</script>
+</body>
+</html>
